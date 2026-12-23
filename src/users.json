@@ -1,0 +1,19 @@
+{
+  "last_id": 7,
+  "data": [
+    {
+      "id": 6,
+      "name": "Alice Martin",
+      "email": "aliazce1.msartisn@example.com",
+      "role": "admin",
+      "password": "$2b$15$ZJx8QK0.KDVl9VSlBaqIlenjQwvMdfou9es4MSWjPlmpWKf6jgzf."
+    },
+    {
+      "id": 7,
+      "name": "Alice Martin",
+      "email": "aliazce1q.msartisn@example.com",
+      "role": "admin",
+      "password": "$2b$15$.9RgS5ZhqHBU9.qR/kIhEuvH2/aooS5saLJwAcrevr./SMeYH0jS6"
+    }
+  ]
+}
