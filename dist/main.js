@@ -11,7 +11,7 @@ const DB_PATH = "./src/users.json";
 const ROLES_PERMISSIONS = {
     user: ["users:read_one"],
     moderator: ["users:read_all", "users:read_one", "users:update"],
-    admin: ["users:read_alls", "users:read_one", "users:update", "users:delete"],
+    admin: ["users:read_all", "users:read_one", "users:update", "users:delete"],
 };
 // const requirePermission = (permission) => {
 //   return (req: Request, res: Response, next: NextFunction) => {
@@ -64,6 +64,23 @@ app.post("/login", async (req, res) => {
     console.log(token);
     return res.json({ token });
 });
+const requireAuth = (req, res, next) => {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+        return res.status(401).json({
+            message: "Accès privé. Veuillez vous connecter d'abord via POST /login."
+        });
+    }
+    try {
+        res.locals.user = jwt.verify(token, "cle");
+        next();
+    }
+    catch {
+        return res.status(401).json({
+            message: "Session expirée ou invalide. Veuillez vous reconnecter via POST /login."
+        });
+    }
+};
 const CheckPermissionUser = (permissionNecessaire) => {
     return (req, res, next) => {
         // console.log(req.headers);
@@ -112,7 +129,7 @@ app.post("/register", async (req, res) => {
     return res.status(201).json(user);
 });
 // READ ALL - Lister les utilisateurs
-app.get("/users", CheckPermissionUser(["users:read_all", "users:read_one"]), async (req, res) => {
+app.get("/users", requireAuth, CheckPermissionUser(["users:read_all", "users:read_one"]), async (req, res) => {
     const db = await loadUsersDb();
     return res.json(db.data);
 });
