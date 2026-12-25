@@ -12,6 +12,25 @@ const app = express();
 const PORT = 3000;
 const DB_PATH = "./src/users.json";
 
+
+const ROLES_PERMISSIONS: Record<string, string[]> = {
+    user: ["users:read_one"],
+    moderator: ["users:read_all", "users:read_one", "users:update"],
+    admin: ["users:read_alls", "users:read_one", "users:update", "users:delete"],
+};
+
+
+
+// const requirePermission = (permission) => {
+//   return (req: Request, res: Response, next: NextFunction) => {
+//     if(){}
+
+//     next();
+//   };
+// };
+
+
+
 app.use(express.json());
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
@@ -67,11 +86,61 @@ app.post("/login", async (req: Request, res: Response) => {
             email: findIdUser.email,
             role: findIdUser.role
         },
-        "cle", { expiresIn: '1h' }
+        "cle", { expiresIn: '8h' }
     )
+    console.log(token);
+
 
     return res.json({ token });
 });
+
+
+export interface UserInfo {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    iat?: number;
+    exp?: number;
+}
+
+const CheckPermissionUser = (permissionNecessaire: Array<string>) => {
+    return (req: Request, res: Response, next: NextFunction) => {
+        // console.log(req.headers);
+        const authHeader = req.headers.authorization;
+
+        const token = authHeader?.split(" ")[1];
+        if (!token) {
+            return res.status(401).json({ message: "Accès refusé : format de token invalide" });
+        }
+
+        try {
+            const userInfo = jwt.verify(token, "cle") as UserInfo;
+            console.log("Infos user :", userInfo);
+
+            const permissions = ROLES_PERMISSIONS[userInfo.role] ?? [];
+            console.log("Permissions :", permissions);
+
+            console.log("Permission necessaire :", permissionNecessaire);
+
+            const hasAllPermissions = permissionNecessaire.every((perm) =>
+                permissions.includes(perm)
+            );
+
+            console.log(hasAllPermissions);
+
+            if (!hasAllPermissions) {
+                return res.status(403).json({
+                    message: "Accès interdit : vous n'avez pas les permissions nécessaires",
+                });
+            }
+
+            next();
+        } catch (error) {
+            return res.status(401).json({ message: "Token invalide ou expiré" });
+        }
+    }
+}
 
 
 // CREATE - Ajouter un utilisateur
@@ -103,10 +172,7 @@ app.post("/register", async (req: Request, res: Response) => {
 });
 
 // READ ALL - Lister les utilisateurs
-app.get("/users", (req: Request, res: Response, next: NextFunction) => {
-    console.log(req.headers);
-    next()
-}, async (req: Request, res: Response) => {
+app.get("/users", CheckPermissionUser(["users:read_all", "users:read_one"]), async (req: Request, res: Response) => {
 
     const db = await loadUsersDb();
     return res.json(db.data);
